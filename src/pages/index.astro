@@ -1,0 +1,470 @@
+---
+import { Image } from 'astro:assets';
+
+// Import images from assets folder for Astro optimization
+import strawberry from '../assets/01_strawberry_10s.jpg';
+import mango from '../assets/02_mango_10s.jpg';
+import watermelon from '../assets/03 watermelon_10s.jpg';
+import orange from '../assets/04_orange_10s.jpg';
+import dragonfruit from '../assets/05_dragonfruit_10s.jpg';
+import apple from '../assets/06_apple_10s.jpg';
+import saladBuah from '../assets/07_salad_buah_alana_10s.jpg';
+
+// Data untuk slideshow dengan images dan video
+// Video disimpan di public folder dengan path string
+const slidesOriginal = [
+  {
+    id: 1,
+    type: 'video' as const,
+    videoSrc: '/00_milky_series_47s.webm',
+    duration: 47000, // 47 seconds in milliseconds
+    alt: "Milky Series"
+  },
+  {
+    id: 2,
+    type: 'image' as const,
+    image: strawberry,
+    duration: 10000, // 10 seconds
+    alt: "Fresh strawberry"
+  },
+  {
+    id: 3,
+    type: 'image' as const,
+    image: mango,
+    duration: 10000,
+    alt: "Fresh mango"
+  },
+  {
+    id: 4,
+    type: 'image' as const,
+    image: watermelon,
+    duration: 10000,
+    alt: "Fresh watermelon"
+  },
+  {
+    id: 5,
+    type: 'image' as const,
+    image: orange,
+    duration: 10000,
+    alt: "Fresh orange"
+  },
+  {
+    id: 6,
+    type: 'image' as const,
+    image: dragonfruit,
+    duration: 10000,
+    alt: "Fresh dragonfruit"
+  },
+  {
+    id: 7,
+    type: 'image' as const,
+    image: apple,
+    duration: 10000,
+    alt: "Fresh apple"
+  },
+  {
+    id: 8,
+    type: 'image' as const,
+    image: saladBuah,
+    duration: 10000,
+    alt: "Salad buah Alana"
+  }
+];
+
+// Fisher-Yates shuffle algorithm
+function shuffleArray<T>(array: T[]): T[] {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+const slides = shuffleArray(slidesOriginal);
+---
+
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<title>Slideshow - Astro</title>
+		<style>
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+			}
+
+			body {
+				font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+				overflow: hidden;
+				background: #000;
+			}
+
+			.slideshow-container {
+				position: relative;
+				width: 100vw;
+				height: 100vh;
+				overflow: hidden;
+			}
+
+			.slide {
+				position: absolute;
+				width: 100%;
+				height: 100%;
+				opacity: 0;
+				transition: opacity 0.8s ease-in-out;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+			}
+
+			.slide.active {
+				opacity: 1;
+				z-index: 1;
+			}
+
+			.slide-media-wrapper {
+				position: absolute;
+				width: 100%;
+				height: 100%;
+				overflow: hidden;
+			}
+
+			.slide-media-wrapper img,
+			.slide-media-wrapper video {
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+				object-position: center;
+			}
+
+			.navigation {
+				position: fixed;
+				top: 0;
+				width: 100%;
+				height: 100%;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				z-index: 100;
+				pointer-events: none;
+			}
+
+			.nav-button {
+				pointer-events: auto;
+				background: rgba(255, 255, 255, 0.1);
+				border: none;
+				color: white;
+				width: 80px;
+				height: 100%;
+				cursor: pointer;
+				transition: all 0.3s ease;
+				backdrop-filter: blur(5px);
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				font-size: 2rem;
+				opacity: 0;
+			}
+
+			.nav-button:hover {
+				background: rgba(255, 255, 255, 0.2);
+				opacity: 1;
+			}
+
+			.nav-button:active {
+				background: rgba(255, 255, 255, 0.3);
+			}
+
+			#prevBtn {
+				padding-left: 1rem;
+			}
+
+			#nextBtn {
+				padding-right: 1rem;
+			}
+
+			.dots {
+				position: fixed;
+				bottom: 0;
+				left: 0;
+				right: 0;
+				width: 100%;
+				height: 3px;
+				z-index: 101;
+				background: rgba(255, 255, 255, 0.1);
+				display: flex;
+			}
+
+			.dot {
+				flex: 1;
+				height: 100%;
+				background: rgba(255, 255, 255, 0);
+				cursor: pointer;
+				transition: background 0.3s ease;
+				border: none;
+				padding: 0;
+				position: relative;
+				overflow: hidden;
+			}
+
+			.dot::after {
+				content: '';
+				position: absolute;
+				bottom: 0;
+				left: 0;
+				width: 0;
+				height: 100%;
+				background: linear-gradient(90deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 1));
+				transition: width 0s linear;
+			}
+
+			.dot.active::after {
+				background: linear-gradient(90deg, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.8));
+				animation: slideProgress linear forwards;
+			}
+
+			@keyframes slideProgress {
+				from {
+					width: 0%;
+				}
+				to {
+					width: 100%;
+				}
+			}
+
+			.dot:hover {
+				background: rgba(255, 255, 255, 0.05);
+			}
+
+			.slide-counter {
+				position: fixed;
+				top: 1rem;
+				right: 1rem;
+				color: white;
+				font-size: clamp(0.875rem, 2.5vw, 1rem);
+				font-weight: 600;
+				background: rgba(0, 0, 0, 0.3);
+				padding: 0.5rem 1rem;
+				border-radius: 20px;
+				backdrop-filter: blur(10px);
+				z-index: 101;
+				border: 1px solid rgba(255, 255, 255, 0.2);
+			}
+
+			/* Responsive adjustments */
+			@media (max-width: 768px) {
+				.nav-button {
+					width: 60px;
+					font-size: 1.5rem;
+				}
+			}
+
+			@media (max-width: 480px) {
+				.nav-button {
+					width: 50px;
+					font-size: 1.2rem;
+				}
+
+				.dots {
+					bottom: 0.75rem;
+					gap: 0.4rem;
+					padding: 0.4rem 0.8rem;
+				}
+
+				.slide-counter {
+					top: 0.75rem;
+					right: 0.75rem;
+					padding: 0.4rem 0.8rem;
+					font-size: 0.875rem;
+				}
+			}
+
+			/* Touch devices - show nav buttons on tap */
+			@media (hover: none) {
+				.nav-button {
+					opacity: 0.3;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="slideshow-container">
+			{slides.map((slide, index) => (
+				<div 
+					class={`slide ${index === 0 ? 'active' : ''}`} 
+					data-slide={index}
+					data-duration={slide.duration}
+				>
+					<div class="slide-media-wrapper">
+						{slide.type === 'video' ? (
+							<video 
+								id={`video-${index}`}
+								src={(slide as any).videoSrc}
+								muted
+								playsinline
+								preload={index === 0 ? "auto" : "metadata"}
+								loop={false}
+							></video>
+						) : (
+							<Image 
+								src={slide.image!} 
+								alt={slide.alt}
+								loading={index === 0 ? "eager" : "lazy"}
+								quality={90}
+								width={1920}
+								height={1080}
+								format="webp"
+							/>
+						)}
+					</div>
+				</div>
+			))}
+		</div>
+
+		<div class="slide-counter">
+			<span id="currentSlide">1</span> / {slides.length}
+		</div>
+
+		<div class="navigation">
+			<button class="nav-button" id="prevBtn" aria-label="Previous slide">←</button>
+			<button class="nav-button" id="nextBtn" aria-label="Next slide">→</button>
+		</div>
+
+		<div class="dots">
+			{slides.map((_, index) => (
+				<div class={`dot ${index === 0 ? 'active' : ''}`} data-index={index}></div>
+			))}
+		</div>
+
+		<script>
+			let currentSlide = 0;
+			const slides = document.querySelectorAll('.slide');
+			const dots = document.querySelectorAll('.dot');
+			const totalSlides = slides.length;
+			const prevBtn = document.getElementById('prevBtn');
+			const nextBtn = document.getElementById('nextBtn');
+			const slideCounter = document.getElementById('currentSlide');
+			let autoPlayTimeout: number | null = null;
+			let progressAnimation: Animation | null = null;
+
+			function stopCurrentMedia() {
+				const currentSlideEl = slides[currentSlide];
+				const video = currentSlideEl.querySelector('video');
+				if (video) {
+					video.pause();
+					video.currentTime = 0;
+				}
+				// Cancel progress animation
+				if (progressAnimation) {
+					progressAnimation.cancel();
+					progressAnimation = null;
+				}
+			}
+
+			function updateProgressBar(duration: number) {
+				const currentDot = dots[currentSlide] as HTMLElement;
+				if (!currentDot) return;
+
+				// Remove old animation
+				currentDot.style.animation = 'none';
+				// Trigger reflow
+				void currentDot.offsetHeight;
+				
+				// Add new animation with dynamic duration
+				currentDot.style.animation = `slideProgress ${duration}ms linear forwards`;
+			}
+
+			function playCurrentMedia() {
+				const currentSlideEl = slides[currentSlide];
+				const video = currentSlideEl.querySelector('video');
+				const duration = parseInt(currentSlideEl.getAttribute('data-duration') || '10000');
+				
+				// Update progress bar
+				updateProgressBar(duration);
+				
+				if (video) {
+					video.currentTime = 0;
+					video.play().catch(err => console.log('Video play failed:', err));
+					
+					// Auto advance when video ends
+					video.onended = () => {
+						nextSlide();
+					};
+				} else {
+					// For images, use duration from data attribute
+					if (autoPlayTimeout) clearTimeout(autoPlayTimeout);
+					autoPlayTimeout = window.setTimeout(() => {
+						nextSlide();
+					}, duration);
+				}
+			}
+
+			function showSlide(n: number, manual: boolean = false) {
+				if (autoPlayTimeout) clearTimeout(autoPlayTimeout);
+				stopCurrentMedia();
+
+				slides.forEach(slide => slide.classList.remove('active'));
+				dots.forEach(dot => dot.classList.remove('active'));
+
+				currentSlide = (n + totalSlides) % totalSlides;
+				
+				slides[currentSlide].classList.add('active');
+				dots[currentSlide].classList.add('active');
+				if (slideCounter) {
+					slideCounter.textContent = String(currentSlide + 1);
+				}
+
+				// Play media after slide is visible
+				setTimeout(() => playCurrentMedia(), 100);
+			}
+
+			function nextSlide() {
+				showSlide(currentSlide + 1);
+			}
+
+			function prevSlide() {
+				showSlide(currentSlide - 1);
+			}
+
+			// Event listeners
+			prevBtn?.addEventListener('click', () => {
+				prevSlide();
+			});
+
+			nextBtn?.addEventListener('click', () => {
+				nextSlide();
+			});
+
+			dots.forEach((dot, index) => {
+				dot.addEventListener('click', () => showSlide(index, true));
+			});
+
+			// Keyboard navigation
+			document.addEventListener('keydown', (e) => {
+				if (e.key === 'ArrowLeft') prevSlide();
+				if (e.key === 'ArrowRight') nextSlide();
+			});
+
+			// Start autoplay when page loads
+			window.addEventListener('DOMContentLoaded', () => {
+				playCurrentMedia();
+			});
+
+			// Handle visibility change (pause when tab is hidden)
+			document.addEventListener('visibilitychange', () => {
+				if (document.hidden) {
+					stopCurrentMedia();
+					if (autoPlayTimeout) clearTimeout(autoPlayTimeout);
+				} else {
+					playCurrentMedia();
+				}
+			});
+		</script>
+	</body>
+</html>
