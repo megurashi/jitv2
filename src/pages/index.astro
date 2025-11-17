@@ -305,10 +305,10 @@ const slides = shuffleArray(slidesOriginal);
 						{slide.type === 'video' ? (
 							<video 
 								id={`video-${index}`}
-								src={(slide as any).videoSrc}
+								data-src={(slide as any).videoSrc}
 								muted
 								playsinline
-								preload={index === 0 ? "auto" : "metadata"}
+								preload="none"
 								loop={false}
 							></video>
 						) : (
@@ -316,10 +316,11 @@ const slides = shuffleArray(slidesOriginal);
 								src={slide.image!} 
 								alt={slide.alt}
 								loading={index === 0 ? "eager" : "lazy"}
-								quality={90}
-								width={1920}
-								height={1080}
+								quality={70}
+								width={1280}
+								height={720}
 								format="webp"
+								densities={[1]}
 							/>
 						)}
 					</div>
@@ -352,6 +353,45 @@ const slides = shuffleArray(slidesOriginal);
 			const slideCounter = document.getElementById('currentSlide');
 			let autoPlayTimeout: number | null = null;
 			let progressAnimation: Animation | null = null;
+			let loadedVideos = new Set<number>();
+
+			// Memory optimization: Clean up old slides
+			function cleanupOldSlides(keepIndices: number[]) {
+				slides.forEach((slide, index) => {
+					if (!keepIndices.includes(index)) {
+						const video = slide.querySelector('video');
+						if (video && video.src) {
+							// Unload video to free memory
+							video.pause();
+							video.removeAttribute('src');
+							video.load();
+							loadedVideos.delete(index);
+						}
+						
+						// Remove loaded images from non-visible slides
+						const img = slide.querySelector('img');
+						if (img && img.dataset.src) {
+							img.removeAttribute('src');
+						}
+					}
+				});
+			}
+
+			// Preload only current and next slide
+			function preloadSlide(index: number) {
+				const slideEl = slides[index];
+				if (!slideEl) return;
+
+				const video = slideEl.querySelector('video');
+				if (video && !loadedVideos.has(index)) {
+					const dataSrc = video.getAttribute('data-src');
+					if (dataSrc && !video.src) {
+						video.src = dataSrc;
+						video.load();
+						loadedVideos.add(index);
+					}
+				}
+			}
 
 			function stopCurrentMedia() {
 				const currentSlideEl = slides[currentSlide];
@@ -389,8 +429,19 @@ const slides = shuffleArray(slidesOriginal);
 				updateProgressBar(duration);
 				
 				if (video) {
+					// Preload video if not loaded
+					preloadSlide(currentSlide);
+					
 					video.currentTime = 0;
-					video.play().catch(err => console.log('Video play failed:', err));
+					video.play().catch(err => {
+						// Fallback: try to load and play again
+						const dataSrc = video.getAttribute('data-src');
+						if (dataSrc) {
+							video.src = dataSrc;
+							video.load();
+							video.play().catch(e => console.error('Video play failed:', e));
+						}
+					});
 					
 					// Auto advance when video ends
 					video.onended = () => {
@@ -409,10 +460,19 @@ const slides = shuffleArray(slidesOriginal);
 				if (autoPlayTimeout) clearTimeout(autoPlayTimeout);
 				stopCurrentMedia();
 
+				const oldSlide = currentSlide;
+				currentSlide = (n + totalSlides) % totalSlides;
+				
+				// Clean up slides except current, next, and previous
+				const nextIndex = (currentSlide + 1) % totalSlides;
+				const prevIndex = (currentSlide - 1 + totalSlides) % totalSlides;
+				cleanupOldSlides([currentSlide, nextIndex, prevIndex]);
+				
+				// Preload next slide
+				preloadSlide(nextIndex);
+
 				slides.forEach(slide => slide.classList.remove('active'));
 				dots.forEach(dot => dot.classList.remove('active'));
-
-				currentSlide = (n + totalSlides) % totalSlides;
 				
 				slides[currentSlide].classList.add('active');
 				dots[currentSlide].classList.add('active');
@@ -422,6 +482,11 @@ const slides = shuffleArray(slidesOriginal);
 
 				// Play media after slide is visible
 				setTimeout(() => playCurrentMedia(), 100);
+				
+				// Force garbage collection hint (modern browsers)
+				if (oldSlide !== currentSlide && (window as any).gc) {
+					(window as any).gc();
+				}
 			}
 
 			function nextSlide() {
@@ -453,6 +518,8 @@ const slides = shuffleArray(slidesOriginal);
 
 			// Start autoplay when page loads
 			window.addEventListener('DOMContentLoaded', () => {
+				// Preload first video
+				preloadSlide(0);
 				playCurrentMedia();
 			});
 
@@ -465,6 +532,13 @@ const slides = shuffleArray(slidesOriginal);
 					playCurrentMedia();
 				}
 			});
+
+			// Periodic memory cleanup (every 30 seconds)
+			setInterval(() => {
+				const nextIndex = (currentSlide + 1) % totalSlides;
+				const prevIndex = (currentSlide - 1 + totalSlides) % totalSlides;
+				cleanupOldSlides([currentSlide, nextIndex, prevIndex]);
+			}, 30000);
 		</script>
 	</body>
 </html>

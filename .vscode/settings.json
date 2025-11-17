@@ -1,0 +1,9 @@
+{
+    "chat.mcp.serverSampling": {
+        "jitv2/.vscode/mcp.json: my-mcp-server-89cdeba4": {
+            "allowedModels": [
+                "copilot/claude-haiku-4.5"
+            ]
+        }
+    }
+}

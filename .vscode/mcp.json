@@ -1,0 +1,9 @@
+{
+	"servers": {
+		"my-mcp-server-89cdeba4": {
+			"url": "https://mcp.docs.astro.build/mcp",
+			"type": "http"
+		}
+	},
+	"inputs": []
+}
