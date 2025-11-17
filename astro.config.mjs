@@ -6,34 +6,49 @@ import vercel from '@astrojs/vercel';
 // https://astro.build/config
 export default defineConfig({
   adapter: vercel(),
-  image: {
-    // Optimize images for low-memory devices
-    service: {
-      entrypoint: 'astro/assets/services/sharp'
-    },
-    remotePatterns: []
-  },
-  build: {
-    // Optimize build output
-    inlineStylesheets: 'auto',
-    assets: '_astro'
-  },
+  
+  // Optimization untuk smart TV dengan memory terbatas
   vite: {
     build: {
-      // Minimize bundle size
+      // Minify output untuk mengurangi ukuran file
       minify: 'terser',
       terserOptions: {
         compress: {
-          drop_console: true, // Remove console.logs in production
+          drop_console: true,
           drop_debugger: true,
-          pure_funcs: ['console.log', 'console.info', 'console.debug']
-        }
+          reduce_vars: true,
+        },
+        mangle: true,
+        output: {
+          comments: false,
+        },
       },
+      // Chunk splitting untuk lazy loading yang lebih baik
       rollupOptions: {
         output: {
-          manualChunks: undefined // Prevent code splitting for simpler memory management
-        }
-      }
-    }
-  }
+          chunkFileNames: 'chunks/[hash].js',
+          entryFileNames: '[hash].js',
+          assetFileNames: 'assets/[hash][extname]',
+        },
+      },
+      // Batasi ukuran warning
+      chunkSizeWarningLimit: 500,
+      // Source maps hanya untuk development
+      sourcemap: false,
+    },
+    // Kurangi CSS processing
+    css: {
+      postcss: null,
+    },
+  },
+
+  // Output optimization
+  compressHTML: true,
+  
+  // Image optimization
+  image: {
+    service: {
+      entrypoint: 'astro/assets/services/sharp',
+    },
+  },
 });

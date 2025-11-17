@@ -89,38 +89,56 @@ const slides = shuffleArray(slidesOriginal);
 	<head>
 		<meta charset="utf-8" />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="viewport" content="width=device-width" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
-		<title>Slideshow - Astro</title>
-		<style>
+		<meta name="description" content="JITV - Smart TV Display Application" />
+		<meta name="theme-color" content="#000000" />
+		<title>JITV</title>
+		<style is:global>
+			/* Reset browser defaults */
 			* {
 				margin: 0;
 				padding: 0;
 				box-sizing: border-box;
 			}
 
-			body {
-				font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-				overflow: hidden;
-				background: #000;
+			html {
+				-webkit-text-size-adjust: none;
+				-webkit-tap-highlight-color: transparent;
+				overscroll-behavior: none;
 			}
 
-			.slideshow-container {
-				position: relative;
-				width: 100vw;
-				height: 100vh;
+			body {
+				font-family: system-ui, -apple-system, sans-serif;
 				overflow: hidden;
+				background: #000;
+				position: fixed;
+				width: 100%;
+				height: 100%;
+				touch-action: manipulation;
+				-webkit-user-select: none;
+				user-select: none;
+			}
+
+			img, video {
+				-webkit-user-drag: none;
+			}
+		</style>
+		<style>
+			.slideshow-container {
+				position: fixed;
+				inset: 0;
+				overflow: hidden;
+				width: 100%;
+				height: 100%;
 			}
 
 			.slide {
 				position: absolute;
-				width: 100%;
-				height: 100%;
+				inset: 0;
 				opacity: 0;
 				transition: opacity 0.8s ease-in-out;
-				display: flex;
-				align-items: center;
-				justify-content: center;
+				will-change: opacity;
 			}
 
 			.slide.active {
@@ -130,8 +148,7 @@ const slides = shuffleArray(slidesOriginal);
 
 			.slide-media-wrapper {
 				position: absolute;
-				width: 100%;
-				height: 100%;
+				inset: 0;
 				overflow: hidden;
 			}
 
@@ -140,14 +157,14 @@ const slides = shuffleArray(slidesOriginal);
 				width: 100%;
 				height: 100%;
 				object-fit: cover;
-				object-position: center;
+				display: block;
+				-webkit-backface-visibility: hidden;
+				backface-visibility: hidden;
 			}
 
 			.navigation {
 				position: fixed;
-				top: 0;
-				width: 100%;
-				height: 100%;
+				inset: 0;
 				display: flex;
 				justify-content: space-between;
 				align-items: center;
@@ -160,16 +177,18 @@ const slides = shuffleArray(slidesOriginal);
 				background: rgba(255, 255, 255, 0.1);
 				border: none;
 				color: white;
-				width: 80px;
+				width: 5rem;
 				height: 100%;
 				cursor: pointer;
-				transition: all 0.3s ease;
-				backdrop-filter: blur(5px);
+				transition: background 0.3s ease;
 				display: flex;
 				align-items: center;
 				justify-content: center;
 				font-size: 2rem;
 				opacity: 0;
+				-webkit-appearance: none;
+				appearance: none;
+				padding: 0;
 			}
 
 			.nav-button:hover {
@@ -182,11 +201,11 @@ const slides = shuffleArray(slidesOriginal);
 			}
 
 			#prevBtn {
-				padding-left: 1rem;
+				text-align: left;
 			}
 
 			#nextBtn {
-				padding-right: 1rem;
+				text-align: right;
 			}
 
 			.dots {
@@ -199,6 +218,7 @@ const slides = shuffleArray(slidesOriginal);
 				z-index: 101;
 				background: rgba(255, 255, 255, 0.1);
 				display: flex;
+				gap: 0;
 			}
 
 			.dot {
@@ -211,6 +231,8 @@ const slides = shuffleArray(slidesOriginal);
 				padding: 0;
 				position: relative;
 				overflow: hidden;
+				-webkit-appearance: none;
+				appearance: none;
 			}
 
 			.dot::after {
@@ -221,7 +243,7 @@ const slides = shuffleArray(slidesOriginal);
 				width: 0;
 				height: 100%;
 				background: linear-gradient(90deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 1));
-				transition: width 0s linear;
+				will-change: width;
 			}
 
 			.dot.active::after {
@@ -230,12 +252,8 @@ const slides = shuffleArray(slidesOriginal);
 			}
 
 			@keyframes slideProgress {
-				from {
-					width: 0%;
-				}
-				to {
-					width: 100%;
-				}
+				from { width: 0%; }
+				to { width: 100%; }
 			}
 
 			.dot:hover {
@@ -252,7 +270,6 @@ const slides = shuffleArray(slidesOriginal);
 				background: rgba(0, 0, 0, 0.3);
 				padding: 0.5rem 1rem;
 				border-radius: 20px;
-				backdrop-filter: blur(10px);
 				z-index: 101;
 				border: 1px solid rgba(255, 255, 255, 0.2);
 			}
@@ -260,21 +277,19 @@ const slides = shuffleArray(slidesOriginal);
 			/* Responsive adjustments */
 			@media (max-width: 768px) {
 				.nav-button {
-					width: 60px;
+					width: 3.75rem;
 					font-size: 1.5rem;
 				}
 			}
 
 			@media (max-width: 480px) {
 				.nav-button {
-					width: 50px;
+					width: 3.125rem;
 					font-size: 1.2rem;
 				}
 
 				.dots {
 					bottom: 0.75rem;
-					gap: 0.4rem;
-					padding: 0.4rem 0.8rem;
 				}
 
 				.slide-counter {
@@ -285,10 +300,22 @@ const slides = shuffleArray(slidesOriginal);
 				}
 			}
 
-			/* Touch devices - show nav buttons on tap */
+			/* Touch devices optimization */
 			@media (hover: none) {
 				.nav-button {
 					opacity: 0.3;
+				}
+			}
+
+			/* Reduce motion for accessibility */
+			@media (prefers-reduced-motion: reduce) {
+				.slide {
+					transition: opacity 0.2s linear;
+				}
+
+				.dot.active::after {
+					animation: none;
+					width: 100%;
 				}
 			}
 		</style>
@@ -305,10 +332,10 @@ const slides = shuffleArray(slidesOriginal);
 						{slide.type === 'video' ? (
 							<video 
 								id={`video-${index}`}
-								data-src={(slide as any).videoSrc}
+								src={(slide as any).videoSrc}
 								muted
 								playsinline
-								preload="none"
+								preload={index === 0 ? "auto" : "none"}
 								loop={false}
 							></video>
 						) : (
@@ -316,11 +343,11 @@ const slides = shuffleArray(slidesOriginal);
 								src={slide.image!} 
 								alt={slide.alt}
 								loading={index === 0 ? "eager" : "lazy"}
-								quality={70}
-								width={1280}
-								height={720}
+								quality={75}
+								width={1920}
+								height={1080}
 								format="webp"
-								densities={[1]}
+								densities={[1, 2]}
 							/>
 						)}
 					</div>
@@ -351,59 +378,14 @@ const slides = shuffleArray(slidesOriginal);
 			const prevBtn = document.getElementById('prevBtn');
 			const nextBtn = document.getElementById('nextBtn');
 			const slideCounter = document.getElementById('currentSlide');
-			let autoPlayTimeout: number | null = null;
-			let progressAnimation: Animation | null = null;
-			let loadedVideos = new Set<number>();
-
-			// Memory optimization: Clean up old slides
-			function cleanupOldSlides(keepIndices: number[]) {
-				slides.forEach((slide, index) => {
-					if (!keepIndices.includes(index)) {
-						const video = slide.querySelector('video');
-						if (video && video.src) {
-							// Unload video to free memory
-							video.pause();
-							video.removeAttribute('src');
-							video.load();
-							loadedVideos.delete(index);
-						}
-						
-						// Remove loaded images from non-visible slides
-						const img = slide.querySelector('img');
-						if (img && img.dataset.src) {
-							img.removeAttribute('src');
-						}
-					}
-				});
-			}
-
-			// Preload only current and next slide
-			function preloadSlide(index: number) {
-				const slideEl = slides[index];
-				if (!slideEl) return;
-
-				const video = slideEl.querySelector('video');
-				if (video && !loadedVideos.has(index)) {
-					const dataSrc = video.getAttribute('data-src');
-					if (dataSrc && !video.src) {
-						video.src = dataSrc;
-						video.load();
-						loadedVideos.add(index);
-					}
-				}
-			}
+			let autoPlayTimeout: ReturnType<typeof setTimeout> | null = null;
 
 			function stopCurrentMedia() {
 				const currentSlideEl = slides[currentSlide];
-				const video = currentSlideEl.querySelector('video');
+				const video = currentSlideEl.querySelector('video') as HTMLVideoElement;
 				if (video) {
 					video.pause();
 					video.currentTime = 0;
-				}
-				// Cancel progress animation
-				if (progressAnimation) {
-					progressAnimation.cancel();
-					progressAnimation = null;
 				}
 			}
 
@@ -411,44 +393,37 @@ const slides = shuffleArray(slidesOriginal);
 				const currentDot = dots[currentSlide] as HTMLElement;
 				if (!currentDot) return;
 
-				// Remove old animation
+				// Reset animation
 				currentDot.style.animation = 'none';
-				// Trigger reflow
-				void currentDot.offsetHeight;
+				// Trigger reflow untuk restart animation
+				void (currentDot as any).offsetHeight;
 				
-				// Add new animation with dynamic duration
+				// Apply new animation
 				currentDot.style.animation = `slideProgress ${duration}ms linear forwards`;
 			}
 
 			function playCurrentMedia() {
 				const currentSlideEl = slides[currentSlide];
-				const video = currentSlideEl.querySelector('video');
+				const video = currentSlideEl.querySelector('video') as HTMLVideoElement;
 				const duration = parseInt(currentSlideEl.getAttribute('data-duration') || '10000');
 				
 				// Update progress bar
 				updateProgressBar(duration);
 				
 				if (video) {
-					// Preload video if not loaded
-					preloadSlide(currentSlide);
-					
+					// Pre-load for smooth playback
+					if (video.readyState < 2) {
+						video.load();
+					}
 					video.currentTime = 0;
-					video.play().catch(err => {
-						// Fallback: try to load and play again
-						const dataSrc = video.getAttribute('data-src');
-						if (dataSrc) {
-							video.src = dataSrc;
-							video.load();
-							video.play().catch(e => console.error('Video play failed:', e));
-						}
-					});
+					video.play().catch(err => console.log('Video play failed'));
 					
 					// Auto advance when video ends
 					video.onended = () => {
 						nextSlide();
 					};
 				} else {
-					// For images, use duration from data attribute
+					// For images, use duration dari data attribute
 					if (autoPlayTimeout) clearTimeout(autoPlayTimeout);
 					autoPlayTimeout = window.setTimeout(() => {
 						nextSlide();
@@ -456,23 +431,14 @@ const slides = shuffleArray(slidesOriginal);
 				}
 			}
 
-			function showSlide(n: number, manual: boolean = false) {
+			function showSlide(n: number) {
 				if (autoPlayTimeout) clearTimeout(autoPlayTimeout);
 				stopCurrentMedia();
 
-				const oldSlide = currentSlide;
-				currentSlide = (n + totalSlides) % totalSlides;
-				
-				// Clean up slides except current, next, and previous
-				const nextIndex = (currentSlide + 1) % totalSlides;
-				const prevIndex = (currentSlide - 1 + totalSlides) % totalSlides;
-				cleanupOldSlides([currentSlide, nextIndex, prevIndex]);
-				
-				// Preload next slide
-				preloadSlide(nextIndex);
-
 				slides.forEach(slide => slide.classList.remove('active'));
 				dots.forEach(dot => dot.classList.remove('active'));
+
+				currentSlide = (n + totalSlides) % totalSlides;
 				
 				slides[currentSlide].classList.add('active');
 				dots[currentSlide].classList.add('active');
@@ -482,11 +448,6 @@ const slides = shuffleArray(slidesOriginal);
 
 				// Play media after slide is visible
 				setTimeout(() => playCurrentMedia(), 100);
-				
-				// Force garbage collection hint (modern browsers)
-				if (oldSlide !== currentSlide && (window as any).gc) {
-					(window as any).gc();
-				}
 			}
 
 			function nextSlide() {
@@ -497,33 +458,26 @@ const slides = shuffleArray(slidesOriginal);
 				showSlide(currentSlide - 1);
 			}
 
-			// Event listeners
-			prevBtn?.addEventListener('click', () => {
-				prevSlide();
-			});
-
-			nextBtn?.addEventListener('click', () => {
-				nextSlide();
-			});
+			// Event listeners dengan passive flag untuk better performance
+			prevBtn?.addEventListener('click', prevSlide, { passive: true });
+			nextBtn?.addEventListener('click', nextSlide, { passive: true });
 
 			dots.forEach((dot, index) => {
-				dot.addEventListener('click', () => showSlide(index, true));
+				dot.addEventListener('click', () => showSlide(index), { passive: true });
 			});
 
 			// Keyboard navigation
 			document.addEventListener('keydown', (e) => {
 				if (e.key === 'ArrowLeft') prevSlide();
 				if (e.key === 'ArrowRight') nextSlide();
-			});
+			}, { passive: true });
 
 			// Start autoplay when page loads
-			window.addEventListener('DOMContentLoaded', () => {
-				// Preload first video
-				preloadSlide(0);
+			window.addEventListener('load', () => {
 				playCurrentMedia();
-			});
+			}, { once: true, passive: true });
 
-			// Handle visibility change (pause when tab is hidden)
+			// Handle visibility change untuk save memory
 			document.addEventListener('visibilitychange', () => {
 				if (document.hidden) {
 					stopCurrentMedia();
@@ -531,14 +485,13 @@ const slides = shuffleArray(slidesOriginal);
 				} else {
 					playCurrentMedia();
 				}
-			});
+			}, { passive: true });
 
-			// Periodic memory cleanup (every 30 seconds)
-			setInterval(() => {
-				const nextIndex = (currentSlide + 1) % totalSlides;
-				const prevIndex = (currentSlide - 1 + totalSlides) % totalSlides;
-				cleanupOldSlides([currentSlide, nextIndex, prevIndex]);
-			}, 30000);
+			// Cleanup pada page unload
+			window.addEventListener('beforeunload', () => {
+				if (autoPlayTimeout) clearTimeout(autoPlayTimeout);
+				stopCurrentMedia();
+			}, { passive: true });
 		</script>
 	</body>
 </html>
